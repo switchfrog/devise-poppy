@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-tag:
+    if: github.repository == 'switchfrog/devise-poppy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          version=$(ruby -r ./lib/devise_poppy/version -e 'print DevisePoppy::VERSION')
+          test "$GITHUB_REF_NAME" = "v$version"
+  test:
+    needs: check-tag
+    uses: ./.github/workflows/ci.yml
+  publish:
+    if: github.repository == 'switchfrog/devise-poppy'
+    needs: [check-tag, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: rubygems
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        with:
+          ruby-version: "3.4"
+      - run: gem build --strict devise-poppy.gemspec -o "devise-poppy-${GITHUB_REF_NAME#v}.gem"
+      - uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f
+        with:
+          owner: "259178"
+      - run: gem push "devise-poppy-${GITHUB_REF_NAME#v}.gem"

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "devise-poppy",
+  "description": "Publish Poppy discovery and OAuth metadata in Rails and join agent browser sessions through Devise and Warden.",
+  "excludeFolders": [".github", "test", "vendor"]
+}

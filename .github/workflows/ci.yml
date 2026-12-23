@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        include:
+          - ruby: "3.2"
+            rails: "7.2"
+            devise: "4.9"
+          - ruby: "3.3"
+            rails: "8.0"
+            devise: "5.0"
+          - ruby: "3.4"
+            rails: "8.1"
+            devise: "5.0"
+    env:
+      RAILS_VERSION: ${{ matrix.rails }}
+      DEVISE_VERSION: ${{ matrix.devise }}
+      POPPY_VECTORS: .conformance/vectors/config-vectors.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: switchfrog/poppy-conformance
+          ref: b4235cfca0f975928a9b483aaccfdcb507029324
+          path: .conformance
+          sparse-checkout: vectors
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+          cache-version: ${{ matrix.rails }}
+      - run: bundle exec ruby -Ilib test/poppy_test.rb
+      - run: gem build --strict devise-poppy.gemspec
